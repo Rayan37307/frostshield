@@ -9,6 +9,7 @@ import { coverWorks, describeRecord, recordForNow } from '@/lib/protection';
 import { presentConditions } from '@/lib/weather';
 import { useApp } from './AppProvider';
 import DayCurve, { HourTable } from './DayCurve';
+import ShieldView, { warmthFrom } from './ShieldView';
 
 const HEADLINE: Record<Level, string> = {
   easy: 'Gentle enough to go out.',
@@ -64,14 +65,21 @@ export default function Forecast() {
   return (
     <section className="sky on-night text-white" style={{ ['--glow' as string]: GLOW[level] }}>
       <div className="mx-auto max-w-[1120px] px-4 pb-24 pt-7 sm:px-6 sm:pt-10">
-        <p className="text-lg text-[#D5E6EE]">
-          {place.name}, cycle {cycleNumber}, day {day}
-          <span className="ml-3 inline-block rounded-full bg-white/15 px-3 py-0.5 text-base font-semibold text-white">{phase.label}</span>
-        </p>
-        <div className="mt-4 grid gap-x-12 gap-y-6 lg:grid-cols-[1.35fr_1fr] lg:items-end">
+        <div className="grid gap-x-8 lg:grid-cols-[1.08fr_1fr] lg:grid-rows-[auto_1fr]">
           <div>
-            <h1 className="text-[46px] font-semibold leading-[1] sm:text-[76px]">{proven ? 'Scarf and gloves on, then go.' : HEADLINE[level]}</h1>
-            <p className="mt-4 max-w-[44ch] text-xl leading-snug text-[#D5E6EE]">
+            <p className="text-lg text-[#D5E6EE]">
+              {place.name}, cycle {cycleNumber}, day {day}
+              <span className="ml-3 inline-block rounded-full bg-white/15 px-3 py-0.5 text-base font-semibold text-white">{phase.label}</span>
+            </p>
+            <h1 className="mt-4 text-[46px] font-semibold leading-[1] sm:text-[72px]">{proven ? 'Scarf and gloves on, then go.' : HEADLINE[level]}</h1>
+          </div>
+          <ShieldView
+            className="-mx-4 h-[320px] sm:mx-0 sm:h-[420px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:-mr-10 lg:-mt-6 lg:h-auto lg:min-h-[560px]"
+            state={{ warmth: warmthFrom(present.feels, line), covered: level !== 'easy', feels: present.feels, wind: weather.wind }}
+            label={`A person in the snow inside a warm shield${level === 'easy' ? '' : ', wearing a scarf and gloves'}. The shield is smaller when the cold is harder on you.`}
+          />
+          <div>
+            <p className="mt-5 max-w-[44ch] text-xl leading-snug text-[#D5E6EE]">
               It feels like <strong className="text-white">{degrees(present.feels, unit)}</strong>, which is{' '}
               {diff === 0 ? 'right at' : `${diff}\u00b0 ${level === 'easy' ? 'above' : 'below'}`} your cold line.
             </p>
@@ -80,17 +88,17 @@ export default function Forecast() {
                 On trips about this cold for you, {describeRecord(record)}. It is a guide, not a promise.
               </p>
             )}
+            {best && low !== null && (
+              <div className="mt-6 max-w-[460px] rounded-3xl bg-ember-glow p-5 text-night">
+                <p className="font-semibold">{best.level === 'easy' ? 'Best time to go out' : 'Least cold time to go out'}{best.day === 'tomorrow' ? ', tomorrow' : ''}</p>
+                <p className="font-display text-[40px] font-semibold leading-tight">{span(best.startHour, best.endHour)}</p>
+                <p>
+                  Feels like {degrees(low, unit)}.{' '}
+                  {best.level === 'easy' ? 'Above your line.' : best.level === 'cover' ? 'Still cover up.' : 'Still very cold for you, so keep it short.'}
+                </p>
+              </div>
+            )}
           </div>
-          {best && low !== null && (
-            <div className="rounded-3xl bg-ember-glow p-5 text-night">
-              <p className="font-semibold">{best.level === 'easy' ? 'Best time to go out' : 'Least cold time to go out'}{best.day === 'tomorrow' ? ', tomorrow' : ''}</p>
-              <p className="font-display text-[40px] font-semibold leading-tight">{span(best.startHour, best.endHour)}</p>
-              <p>
-                Feels like {degrees(low, unit)}.{' '}
-                {best.level === 'easy' ? 'Above your line.' : best.level === 'cover' ? 'Still cover up.' : 'Still very cold for you, so keep it short.'}
-              </p>
-            </div>
-          )}
         </div>
 
         <div className="mt-8">

@@ -1,36 +1,38 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
 import type { BodyZone } from '@/lib/ctcae';
+import type { BodyScene } from '@/scene/bodyScene';
+import BodyFigureFlat from './BodyFigureFlat';
 
-const SPOTS: Record<BodyZone, [number, number, number][]> = {
-  face: [[100, 34, 13]],
-  jaw: [[100, 64, 11]],
-  throat: [[100, 92, 11]],
-  hands: [[38, 198, 14], [162, 198, 14]],
-  feet: [[78, 326, 14], [122, 326, 14]],
-};
-
-/** Tap targets for sighted users. The labelled buttons beside it do the same for everyone. */
+/** 3D body map, with the flat drawing if 3D is unavailable. The buttons beside it always work. */
 export default function BodyFigure({ selected, onToggle }: { selected: BodyZone[]; onToggle: (z: BodyZone) => void }) {
-  return (
-    <svg viewBox="10 0 180 348" className="mx-auto h-[270px] w-auto" aria-hidden>
-      <g stroke="#CBDDE5" fill="none" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M100 76v34" strokeWidth={20} />
-        <path d="M72 128 46 162 38 198M128 128l26 34 8 36" strokeWidth={20} />
-        <path d="M86 214 80 270 78 324M114 214l6 56 2 54" strokeWidth={25} />
-        <path d="M80 128h40l-5 80H85z" strokeWidth={28} fill="#CBDDE5" />
-      </g>
-      <ellipse cx={100} cy={44} rx={32} ry={38} fill="#CBDDE5" />
-      {(Object.keys(SPOTS) as BodyZone[]).flatMap((zone) =>
-        SPOTS[zone].map(([cx, cy, r], i) => (
-          <g key={`${zone}${i}`} onClick={() => onToggle(zone)} className="cursor-pointer">
-            <circle cx={cx} cy={cy} r={r + 3} fill="transparent" />
-            <circle
-              cx={cx} cy={cy} r={r}
-              fill={selected.includes(zone) ? '#1F7FB5' : '#fff'}
-              stroke={selected.includes(zone) ? '#12577F' : '#6F8894'} strokeWidth={2.5}
-            />
-          </g>
-        ))
-      )}
-    </svg>
-  );
+  const host = useRef<HTMLDivElement>(null);
+  const scene = useRef<BodyScene | null>(null);
+  const toggle = useRef(onToggle);
+  const zones = useRef(selected);
+  toggle.current = onToggle;
+  zones.current = selected;
+  const [flat, setFlat] = useState(false);
+
+  useEffect(() => {
+    let gone = false;
+    import('@/scene/bodyScene')
+      .then(({ createBodyScene }) => {
+        if (gone || !host.current) return;
+        scene.current = createBodyScene(host.current, (z) => toggle.current(z));
+        scene.current.select(zones.current);
+      })
+      .catch(() => { if (!gone) setFlat(true); });
+    return () => {
+      gone = true;
+      scene.current?.dispose();
+      scene.current = null;
+    };
+  }, []);
+
+  useEffect(() => { scene.current?.select(selected); }, [selected]);
+
+  if (flat) return <BodyFigureFlat selected={selected} onToggle={onToggle} />;
+  return <div ref={host} aria-hidden className="h-[300px] w-full overflow-hidden rounded-3xl bg-mist" />;
 }
