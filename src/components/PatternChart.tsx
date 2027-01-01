@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import type { SymptomLog } from '@/lib/ctcae';
-import { degrees, shortDate } from '@/lib/format';
+import { degrees, shortDate, WORE_LABEL } from '@/lib/format';
 import { coldLine, outingsFrom } from '@/lib/risk';
 import type { Learned } from '@/lib/risk';
 import { useWidth } from './useWidth';
 
+const covered = (l: SymptomLog) => l.wore !== null && l.wore !== 'neither';
 const H = 320;
 const P = { top: 20, right: 12, bottom: 48, left: 44 };
 
@@ -38,6 +39,7 @@ export default function PatternChart({ logs, learned, cycleNumber, unit }: {
       <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-base text-slate">
         <span className="flex items-center gap-2"><svg width="14" height="14" aria-hidden><rect x="2.5" y="2.5" width="9" height="9" transform="rotate(45 7 7)" fill="#1F7FB5" /></svg>Had symptoms</span>
         <span className="flex items-center gap-2"><svg width="14" height="14" aria-hidden><circle cx="7" cy="7" r="5.5" fill="#D9702B" /></svg>Felt fine</span>
+        <span className="flex items-center gap-2"><svg width="14" height="14" aria-hidden><circle cx="7" cy="7" r="5" fill="#fff" stroke="#D9702B" strokeWidth="2.5" /></svg>Fine, covered up</span>
         <span className="flex items-center gap-2"><svg width="26" height="6" aria-hidden><path d="M2 3h22" stroke="#11303F" strokeWidth="2.5" strokeDasharray="2 6" strokeLinecap="round" /></svg>Cold line</span>
       </div>
       <div ref={ref} className="relative" style={{ height: H }}>
@@ -59,7 +61,7 @@ export default function PatternChart({ logs, learned, cycleNumber, unit }: {
                 <g key={p.id} onPointerEnter={() => setActive(p.id)} onPointerLeave={() => setActive(null)} onClick={() => setActive(p.id)}>
                   <circle cx={cx} cy={cy} r={18} fill="transparent" />
                   {p.severity === 'none'
-                    ? <circle cx={cx} cy={cy} r={7} fill="#D9702B" stroke="#fff" strokeWidth={2} />
+                    ? <circle cx={cx} cy={cy} r={6} fill={covered(p) ? '#fff' : '#D9702B'} stroke="#D9702B" strokeWidth={2.5} />
                     : <rect x={cx - 6} y={cy - 6} width={12} height={12} transform={`rotate(45 ${cx} ${cy})`} fill="#1F7FB5" stroke="#fff" strokeWidth={2} />}
                 </g>
               );
@@ -71,7 +73,7 @@ export default function PatternChart({ logs, learned, cycleNumber, unit }: {
             className="pointer-events-none absolute -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-xl bg-ink px-3 py-1.5 text-sm text-white"
             style={{ left: Math.min(Math.max(x(tip.cycleDay), 100), width - 100), top: y(tip.feltTemp as number) - 14 }}
           >
-            {shortDate(tip.timestamp)}: {degrees(tip.feltTemp as number, unit)}, {tip.severity === 'none' ? 'felt fine' : tip.severity === 'mild' ? 'bothered a little' : 'bothered a lot'}
+            {shortDate(tip.timestamp)}: {degrees(tip.feltTemp as number, unit)}, {tip.severity === 'none' ? 'felt fine' : tip.severity === 'mild' ? 'bothered a little' : 'bothered a lot'}{tip.wore ? `, ${WORE_LABEL[tip.wore].toLowerCase()}` : ''}
           </div>
         )}
       </div>

@@ -3,6 +3,7 @@ export type SeverityInput = 'none' | 'mild' | 'severe';
 /** How much a symptom got in the way. Mirrors CTCAE's activities-of-daily-living wording. */
 export type Impact = 'none' | 'tasks' | 'selfcare';
 export type Trigger = 'air' | 'swallow' | 'touch' | 'unsure';
+export type Wore = 'both' | 'scarf' | 'gloves' | 'neither';
 export type Grade = 0 | 1 | 2 | 3;
 
 export interface SymptomLog {
@@ -19,6 +20,8 @@ export interface SymptomLog {
   trigger: Trigger | null;
   /** Feels-like temperature the patient was actually out in. Null if they were not outside. */
   feltTemp: number | null;
+  /** What covered them on that trip. Null if not outside or not answered. */
+  wore: Wore | null;
   grade: Grade;
   /** They said it was hard to breathe or swallow. */
   breathing?: boolean;

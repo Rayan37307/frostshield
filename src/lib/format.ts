@@ -1,4 +1,4 @@
-import type { BodyZone, SymptomLog } from './ctcae.ts';
+import type { BodyZone, SymptomLog, Wore } from './ctcae.ts';
 import type { Settings } from './storage.ts';
 
 export const degrees = (c: number, unit: Settings['unit']) => {
@@ -28,6 +28,13 @@ export const TRIGGER_LABEL: Record<NonNullable<SymptomLog['trigger']>, string> =
   swallow: 'Cold food or drink',
   touch: 'Touching something cold',
   unsure: 'Not sure',
+};
+
+export const WORE_LABEL: Record<Wore, string> = {
+  both: 'Scarf and gloves',
+  scarf: 'Only a scarf',
+  gloves: 'Only gloves',
+  neither: 'Neither',
 };
 
 export const DURATIONS = [

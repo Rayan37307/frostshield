@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf';
 import { autoTable } from 'jspdf-autotable';
 import type { CareFlag, SymptomLog } from './ctcae.ts';
 import { durationLabel, TRIGGER_LABEL, ZONE_LABEL } from './format.ts';
+import { coldTrips, coverRecord, describeRecord } from './protection.ts';
 import { coldLine, outingsFrom } from './risk.ts';
 import type { Learned } from './risk.ts';
 import type { Settings } from './storage.ts';
@@ -22,7 +23,7 @@ const INK = [17, 48, 63] as const;
 const GREY = [72, 96, 108] as const;
 const FROST = [31, 127, 181] as const;
 const EMBER = [217, 112, 43] as const;
-const MAX_ROWS = 16;
+const MAX_ROWS = 14;
 
 const IMPACT = { none: 'No', tasks: 'Daily tasks', selfcare: 'Self-care' };
 
@@ -65,9 +66,14 @@ export function buildReport(data: ReportInput): jsPDF {
   });
 
   let y = 56;
-  text('To discuss (last 7 days)', M, y, 11, INK, 'bold');
-  if (!flags.length) text('No flags raised.', M, (y += 5.5));
-  flags.forEach((f) => text(`- ${f.title}. ${f.detail}`, M, (y += 5.5)));
+  text('To discuss', M, y, 11, INK, 'bold');
+  if (!flags.length) text('- Last 7 days: no flags raised.', M, (y += 5.5));
+  flags.forEach((f) => text(`- Last 7 days: ${f.title}. ${f.detail}`, M, (y += 5.5)));
+
+  if (coldTrips(logs, learned).length) {
+    const line = describeRecord(coverRecord(logs, learned)).replace('you were fine', 'felt fine');
+    text(`- Covering up: on trips below the cold line, ${line}.`, M, (y += 5.5));
+  }
 
   y += 11;
   text('Outings by cycle day and feels-like temperature', M, y, 11, INK, 'bold');
@@ -86,8 +92,8 @@ export function buildReport(data: ReportInput): jsPDF {
   text('had symptoms', M + 16, y + 5, 8.5, GREY);
   doc.setFillColor(EMBER[0], EMBER[1], EMBER[2]);
   doc.circle(M + 43, y + 4, 1.3, 'F');
-  text('felt fine', M + 46, y + 5, 8.5, GREY);
-  text(learned.ready ? `dashed: cold line, fitted to ${learned.outings} outings` : 'dashed: cautious starting line', M + 64, y + 5, 8.5, GREY);
+  text('felt fine (hollow: covered up)', M + 46, y + 5, 8.5, GREY);
+  text(learned.ready ? `dashed: cold line, fitted to ${learned.outings} outings` : 'dashed: cautious starting line', M + 92, y + 5, 8.5, GREY);
 
   doc.setLineWidth(0.15);
   doc.setDrawColor(211, 223, 228);
@@ -112,7 +118,12 @@ export function buildReport(data: ReportInput): jsPDF {
     const cy = py(p.feltTemp as number);
     const c = p.severity === 'none' ? EMBER : FROST;
     doc.setFillColor(c[0], c[1], c[2]);
-    if (p.severity === 'none') doc.circle(cx, cy, 1.4, 'F');
+    if (p.severity === 'none') {
+      const open = p.wore !== null && p.wore !== 'neither';
+      doc.setDrawColor(c[0], c[1], c[2]);
+      if (open) doc.setFillColor(255, 255, 255);
+      doc.circle(cx, cy, 1.3, 'FD');
+    }
     else doc.rect(cx - 1.3, cy - 1.3, 2.6, 2.6, 'F');
   });
 
@@ -125,7 +136,7 @@ export function buildReport(data: ReportInput): jsPDF {
   autoTable(doc, {
     startY: tableY + 3,
     margin: { left: M, right: M, bottom: 20 },
-    head: [['Date', 'Cycle/day', 'Where', 'Trigger', 'Felt like', 'Lasted', 'Limited', 'Est. grade']],
+    head: [['Date', 'Cycle/day', 'Where', 'Trigger', 'Felt like', 'Wore', 'Lasted', 'Limited', 'Est. grade']],
     body: rows.length
       ? rows.map((l) => [
           isoDay(l.timestamp),
@@ -133,11 +144,12 @@ export function buildReport(data: ReportInput): jsPDF {
           l.zones.map((z) => ZONE_LABEL[z]).join(', '),
           l.trigger ? TRIGGER_LABEL[l.trigger] : '-',
           l.feltTemp === null ? '-' : temp(l.feltTemp, unit),
+          l.wore ? { both: 'Both', scarf: 'Scarf', gloves: 'Gloves', neither: 'Neither' }[l.wore] : '-',
           plain(durationLabel(l.durationHours)),
           IMPACT[l.impact],
           String(l.grade),
         ])
-      : [[{ content: 'No symptoms logged.', colSpan: 8 }]],
+      : [[{ content: 'No symptoms logged.', colSpan: 9 }]],
     theme: 'plain',
     styles: { font: 'helvetica', fontSize: 8, cellPadding: { top: 1.3, bottom: 1.3, left: 0, right: 2 }, textColor: [...INK], lineColor: [211, 223, 228], lineWidth: { bottom: 0.15 } },
     headStyles: { textColor: [...GREY], fontStyle: 'bold' },

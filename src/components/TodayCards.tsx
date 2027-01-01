@@ -6,6 +6,7 @@ import { findCareFlags } from '@/lib/ctcae';
 import { degrees } from '@/lib/format';
 import { coldItems, coldLine, levelFor, phaseFor } from '@/lib/risk';
 import type { Level } from '@/lib/risk';
+import { coldTrips } from '@/lib/protection';
 import { dateInput } from '@/lib/demo';
 import { presentConditions } from '@/lib/weather';
 import { useApp } from './AppProvider';
@@ -158,6 +159,51 @@ export function CycleStrip() {
             onSave={(s) => { updateSettings(s); setOpen(false); }}
           />
         </Dialog>
+      )}
+    </section>
+  );
+}
+
+/** One mark per trip, so small numbers look small. */
+export function WhatWorks() {
+  const { logs, learned } = useApp();
+  const trips = coldTrips(logs, learned);
+  const groups = [
+    { label: 'Scarf and gloves', list: trips.filter((l) => l.wore === 'both') },
+    { label: 'Only one of them', list: trips.filter((l) => l.wore === 'scarf' || l.wore === 'gloves') },
+    { label: 'Neither', list: trips.filter((l) => l.wore === 'neither') },
+  ];
+  return (
+    <section className="card" aria-labelledby="works">
+      <h2 id="works" className="title">What works for you</h2>
+      {trips.length === 0 ? (
+        <p className="mt-2 text-slate">When you check in after a cold trip, say what you wore. This will show whether covering up helps you.</p>
+      ) : (
+        <>
+          <p className="mt-1 text-slate">Your trips below your cold line.</p>
+          <dl className="mt-4 space-y-4">
+            {groups.map(({ label, list }) => {
+              const fine = list.filter((l) => l.severity === 'none').length;
+              return (
+                <div key={label}>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <dt className="font-semibold">{label}</dt>
+                    <dd className="tabular-nums">{list.length ? `fine on ${fine} of ${list.length}` : 'no trips yet'}</dd>
+                  </div>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5" aria-hidden>
+                    {[...list].sort((a, b) => Number(a.severity !== 'none') - Number(b.severity !== 'none')).slice(0, 30).map((l) => (
+                      <span key={l.id} className={`h-5 w-5 ${l.severity === 'none' ? 'rounded-full bg-ember' : 'scale-[0.78] rotate-45 rounded-[3px] bg-frost'}`} />
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </dl>
+          <p className="mt-4 flex flex-wrap gap-x-5 text-base text-slate" aria-hidden>
+            <span className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-ember" /> Felt fine</span>
+            <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rotate-45 bg-frost" /> Had symptoms</span>
+          </p>
+        </>
       )}
     </section>
   );

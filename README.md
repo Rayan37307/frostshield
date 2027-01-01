@@ -9,16 +9,17 @@ Built for the CodeTheCure Winter Hackathon, Patient Experience & Support track.
 ## What it does
 
 - **Personal cold line.** The feels-like temperature below which you should cover up. It depends on the day of your cycle and shifts to fit your own check-ins.
+- **What protects you.** Check-ins ask about scarf and gloves. After a few cold trips, the forecast can say "you were fine on 4 of 5 in a scarf and gloves, and 0 of 4 without both".
 - **Best time to go out.** Compares today's hourly forecast with your line and picks the mildest stretch still ahead.
 - **Cold things indoors.** Fridge, freezer, tap and steering wheel, judged against the same line.
-- **Quick check-in.** One tap if you felt fine. A body map and three questions if you did not.
+- **Quick check-in.** Say what you wore, then one tap if you felt fine. A body map and three questions if you did not.
 - **Care prompts.** Says when to call your team today, and when to raise something before the next infusion. Trouble breathing or swallowing goes straight to emergency advice.
 - **One-page PDF for your oncology team.** Symptoms by cycle day and temperature, plus a table.
 - **Sample patient.** One click from the start screen, or add `?demo` to the address. It is never saved and cannot overwrite real data.
 
 ## How the cold line works
 
-All of it is in [`src/lib/risk.ts`](src/lib/risk.ts), with no black box.
+The line is in [`src/lib/risk.ts`](src/lib/risk.ts) and the scarf-and-gloves record is in [`src/lib/protection.ts`](src/lib/protection.ts). There is no black box.
 
 1. **Starting line by cycle day** (infusion day is day 1):
 
@@ -28,12 +29,13 @@ All of it is in [`src/lib/risk.ts`](src/lib/risk.ts), with no black box.
    | Easing | days 5–8 | days 6–9 | 11°C |
    | Steadier | day 9 on | day 10 on | 5°C |
 
-2. **Learning.** After 5 outings, at least 2 with symptoms, it finds the single shift that best separates "fine" from "symptoms". A missed symptom costs twice as much as a false warning. The line can rise by up to 8° but drop by only 4°.
+2. **Learning.** Feeling fine only counts when nothing was covering you, because being fine in a scarf and gloves does not show the cold was safe. Symptoms always count. After 5 such outings, at least 2 with symptoms, it finds the single shift that best separates "fine" from "symptoms". A missed symptom costs twice as much as a false warning. The line can rise by up to 8° but drop by only 4°.
 3. **Result.** Above the line is gentle. Up to 10° below means cover up. Colder than that means keep it short.
+4. **Covering up.** Trips are compared by how far below the line they were, so day 12 is not mistaken for day 3. The app only says "scarf and gloves on, then go" after at least 3 trips in both that were about as cold or colder, with at least three quarters of them fine. It never says so while there is a reason to call the care team today.
 
 **These temperatures are our own cautious defaults. They are not clinically validated.** The shape is based on [Pachman et al., 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4606060/), where acute symptoms peaked at day 3, then improved, and were about twice as severe in cycles 2 to 12 as in cycle 1. Checking the numbers with patients and clinicians is the next step.
 
-Known limits: the model only sees temperature, not what someone wore or how long they were out, and a small number of check-ins can mislead it.
+Known limits: the app does not know how long someone was out or how warm their scarf was, people may dress up on worse days, and a small number of check-ins can mislead it. It shows counts, not proof.
 
 ## Estimated grades
 

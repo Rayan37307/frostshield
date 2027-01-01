@@ -4,6 +4,8 @@ import { RefreshCw } from 'lucide-react';
 import { clock, degrees, shortDate, span } from '@/lib/format';
 import { bestWindow, hourOf, levelFor, planningHours } from '@/lib/risk';
 import type { Level } from '@/lib/risk';
+import { findCareFlags } from '@/lib/ctcae';
+import { coverWorks, describeRecord, recordForNow } from '@/lib/protection';
 import { presentConditions } from '@/lib/weather';
 import { useApp } from './AppProvider';
 import DayCurve, { HourTable } from './DayCurve';
@@ -16,7 +18,7 @@ const HEADLINE: Record<Level, string> = {
 const GLOW: Record<Level, number> = { easy: 0.5, cover: 0.34, limit: 0.16 };
 
 export default function Forecast() {
-  const { settings, weather, weatherError, refreshWeather, now, day, phase, learned, line } = useApp();
+  const { settings, logs, weather, weatherError, refreshWeather, now, day, phase, learned, line } = useApp();
   if (!settings) return null;
   const { unit, place, cycleNumber } = settings;
   const present = weather && presentConditions(weather, now.getTime());
@@ -44,6 +46,9 @@ export default function Forecast() {
   }
 
   const level = levelFor(present.feels, line);
+  const record = recordForNow(logs, learned, line, present.feels);
+  // Past trips never outweigh a reason to call the care team today.
+  const proven = level !== 'easy' && coverWorks(record) && !findCareFlags(logs, now).some((f) => f.urgency === 'today');
   const plan = planningHours(weather.hours, present.now);
   const best = bestWindow(weather.hours, present.now, line);
   const low = best && Math.min(...best.hours.map((h) => h.feels));
@@ -65,11 +70,16 @@ export default function Forecast() {
         </p>
         <div className="mt-4 grid gap-x-12 gap-y-6 lg:grid-cols-[1.35fr_1fr] lg:items-end">
           <div>
-            <h1 className="text-[46px] font-semibold leading-[1] sm:text-[76px]">{HEADLINE[level]}</h1>
+            <h1 className="text-[46px] font-semibold leading-[1] sm:text-[76px]">{proven ? 'Scarf and gloves on, then go.' : HEADLINE[level]}</h1>
             <p className="mt-4 max-w-[44ch] text-xl leading-snug text-[#D5E6EE]">
               It feels like <strong className="text-white">{degrees(present.feels, unit)}</strong>, which is{' '}
               {diff === 0 ? 'right at' : `${diff}\u00b0 ${level === 'easy' ? 'above' : 'below'}`} your cold line.
             </p>
+            {proven && (
+              <p className="mt-3 max-w-[48ch] text-xl leading-snug text-white">
+                On trips about this cold for you, {describeRecord(record)}. It is a guide, not a promise.
+              </p>
+            )}
           </div>
           {best && low !== null && (
             <div className="rounded-3xl bg-ember-glow p-5 text-night">

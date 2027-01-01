@@ -5,8 +5,9 @@ import { Download, Loader2, Trash2 } from 'lucide-react';
 import { useApp } from '@/components/AppProvider';
 import PatternChart from '@/components/PatternChart';
 import { findCareFlags } from '@/lib/ctcae';
-import { degrees, durationLabel, shortDate, TRIGGER_LABEL, ZONE_LABEL } from '@/lib/format';
+import { degrees, durationLabel, shortDate, TRIGGER_LABEL, WORE_LABEL, ZONE_LABEL } from '@/lib/format';
 import { outingsFrom } from '@/lib/risk';
+import { coldTrips, coverRecord, describeRecord } from '@/lib/protection';
 
 export default function Report() {
   const { settings, logs, learned, now, day, line, removeLog } = useApp();
@@ -89,9 +90,12 @@ export default function Report() {
           <h2 id="pattern" className="title">When the cold gets to you</h2>
           <p className="mb-5 mt-1 max-w-[65ch] text-slate">
             {learned.ready
-              ? `Each mark is a time you went out. Your line fits ${learned.explained} of ${learned.outings} outings.`
+              ? `Each mark is a time you went out. Your line fits ${learned.explained} of the ${learned.outings} outings it learns from. Trips where you covered up and felt fine do not lower it.`
               : 'Each mark is a time you went out. The line is a cautious starting point until you have 5 outings.'}
           </p>
+          {coldTrips(shown, learned).length > 0 && (
+            <p className="-mt-2 mb-5 max-w-[65ch] font-semibold">Below your line, {describeRecord(coverRecord(shown, learned))}.</p>
+          )}
           {outingsFrom(shown).length ? (
             <PatternChart logs={shown} learned={learned} cycleNumber={cycleNumber} unit={unit} />
           ) : (
@@ -110,8 +114,8 @@ export default function Report() {
                 <li key={l.id} className="grid grid-cols-[92px_1fr_auto] items-center gap-x-3 py-3 sm:grid-cols-[120px_1fr_90px_110px_48px]">
                   <span className="leading-snug"><strong className="block">{shortDate(l.timestamp)}</strong><span className="text-base text-slate">C{l.cycleNumber}, day {l.cycleDay}</span></span>
                   <span className="leading-snug">
-                    {l.severity === 'none' ? 'Felt fine' : (
-                      <>{l.zones.map((z) => ZONE_LABEL[z]).join(', ')}<span className="block text-base text-slate">{l.trigger ? TRIGGER_LABEL[l.trigger] : ''}, {durationLabel(l.durationHours).toLowerCase()}</span></>
+                    {l.severity === 'none' ? <>Felt fine{l.wore && <span className="block text-base text-slate">{WORE_LABEL[l.wore]}</span>}</> : (
+                      <>{l.zones.map((z) => ZONE_LABEL[z]).join(', ')}<span className="block text-base text-slate">{l.trigger ? TRIGGER_LABEL[l.trigger] : ''}, {durationLabel(l.durationHours).toLowerCase()}{l.wore ? `, ${WORE_LABEL[l.wore].toLowerCase()}` : ''}</span></>
                     )}
                     <span className="block text-base text-slate sm:hidden">{l.feltTemp === null ? '' : `Felt like ${degrees(l.feltTemp, unit)}`}</span>
                   </span>

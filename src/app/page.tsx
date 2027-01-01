@@ -1,6 +1,6 @@
 import CheckIn from '@/components/CheckIn';
 import Forecast from '@/components/Forecast';
-import { AroundYou, BeforeYouGo, CareFlags, CycleStrip } from '@/components/TodayCards';
+import { AroundYou, BeforeYouGo, CareFlags, CycleStrip, WhatWorks } from '@/components/TodayCards';
 
 export default function Today() {
   return (
@@ -10,7 +10,7 @@ export default function Today() {
         <CareFlags />
         <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-[1.15fr_1fr]">
           <div className="space-y-4 sm:space-y-5"><CheckIn /><CycleStrip /></div>
-          <div className="space-y-4 sm:space-y-5"><BeforeYouGo /><AroundYou /></div>
+          <div className="space-y-4 sm:space-y-5"><WhatWorks /><BeforeYouGo /><AroundYou /></div>
         </div>
       </div>
     </>

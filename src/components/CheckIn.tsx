@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 import { Check, Frown, Meh, Smile } from 'lucide-react';
 import { estimateGrade } from '@/lib/ctcae';
-import type { BodyZone, Impact, SeverityInput, SymptomLog, Trigger } from '@/lib/ctcae';
-import { clock, degrees, DURATIONS, TRIGGER_LABEL, ZONE_LABEL } from '@/lib/format';
+import type { BodyZone, Impact, SeverityInput, SymptomLog, Trigger, Wore } from '@/lib/ctcae';
+import { clock, degrees, DURATIONS, TRIGGER_LABEL, WORE_LABEL, ZONE_LABEL } from '@/lib/format';
 import { hourOf } from '@/lib/risk';
 import { newId } from '@/lib/storage';
 import { presentConditions } from '@/lib/weather';
@@ -118,6 +118,7 @@ function DetailsSheet({ severity, wasOut, phone, onSave, onClose }: {
 export default function CheckIn() {
   const { settings, weather, now, day, addLog, removeLog, learned } = useApp();
   const [outing, setOuting] = useState<Outing>('now');
+  const [wore, setWore] = useState<Wore | null>(null);
   const [hour, setHour] = useState<string>('');
   const [severity, setSeverity] = useState<SeverityInput | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -137,6 +138,7 @@ export default function CheckIn() {
   const felt = outing === 'now' ? present?.feels ?? null : outing === 'earlier' ? picked?.feels ?? null : null;
 
   const save = (level: SeverityInput, d?: Details) => {
+    const air = !d || d.trigger === 'air' ? felt : null;
     const log: SymptomLog = {
       id: newId(),
       timestamp: new Date().toISOString(),
@@ -148,12 +150,14 @@ export default function CheckIn() {
       impact: d?.impact ?? 'none',
       trigger: d?.trigger ?? null,
       // A cold drink says nothing about the air, so it carries no air temperature.
-      feltTemp: d && d.trigger !== 'air' ? null : felt,
+      feltTemp: air,
+      wore: air === null ? null : wore,
       grade: estimateGrade(level, d?.impact ?? 'none'),
       breathing: d?.breathing ?? false,
     };
     addLog(log);
     setSeverity(null);
+    setWore(null);
     setSaved(log.id);
   };
 
@@ -189,6 +193,16 @@ export default function CheckIn() {
           </select>
         </label>
       )}
+      {outing !== 'no' && (
+        <fieldset className="pt-4">
+          <legend className="float-left font-semibold">What did you wear?</legend>
+          <div className="clear-both grid grid-cols-2 gap-2 pt-2">
+            {(Object.keys(WORE_LABEL) as Wore[]).map((w) => (
+              <button key={w} type="button" className="choice" aria-pressed={wore === w} onClick={() => setWore(wore === w ? null : w)}>{WORE_LABEL[w]}</button>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <p className="mt-4 font-semibold">How much did it bother you?</p>
       <div className="mt-2 grid grid-cols-3 gap-2 sm:gap-3">
         {faces.map(({ level, label, Icon, style }) => (
@@ -211,7 +225,7 @@ export default function CheckIn() {
         ) : learned.ready ? (
           <p>{learned.outings} outings have shaped your cold line so far.</p>
         ) : (
-          <p>Your line becomes personal after 5 outings, with at least 2 with symptoms. You have {learned.outings}.</p>
+          <p>Your line becomes personal after 5 outings that were uncovered or gave you symptoms, with symptoms on at least 2. You have {learned.outings}.</p>
         )}
       </div>
       {severity && (

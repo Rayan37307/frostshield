@@ -68,13 +68,14 @@ export function upgradeOldLog(v: any, cycleNumber: number): SymptomLog {
     impact,
     trigger: severity === 'none' ? null : 'unsure',
     feltTemp: null,
+    wore: null,
     grade: estimateGrade(severity, impact),
   };
 }
 
 export function loadLogs(): SymptomLog[] {
   const saved = read(LOGS);
-  if (Array.isArray(saved)) return saved.filter(isLog);
+  if (Array.isArray(saved)) return saved.filter(isLog).map((l) => ({ ...l, wore: l.wore ?? null }));
   const old = read(OLD_LOGS);
   if (!Array.isArray(old)) return [];
   const cycle = Number((read(OLD_SETTINGS) as any)?.cycleNumber) || 1;

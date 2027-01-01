@@ -17,7 +17,7 @@ export interface Weather {
   fetchedAt: number;
 }
 
-export const BOSTON: Place = { name: 'Boston', latitude: 42.36, longitude: -71.06 };
+export const LONDON: Place = { name: 'London', latitude: 51.51, longitude: -0.13 };
 
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 

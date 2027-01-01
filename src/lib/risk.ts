@@ -80,12 +80,19 @@ export function outingsFrom(logs: SymptomLog[]): SymptomLog[] {
 }
 
 /**
+ * Outings that can move the line. Feeling fine only counts when nothing was
+ * covering them: being fine in a scarf and gloves shows that covering up works,
+ * not that the cold is safe. Symptoms always count.
+ */
+const teaches = (l: SymptomLog) => l.severity !== 'none' || l.wore === 'neither';
+
+/**
  * One-parameter fit: find the shift that best separates "felt fine" outings
  * from "had symptoms" outings. Missing a symptom costs twice a false warning;
  * ties go to the smallest change, then to the more cautious direction.
  */
 export function learnShift(logs: SymptomLog[]): Learned {
-  const outings = outingsFrom(logs);
+  const outings = outingsFrom(logs).filter(teaches);
   const symptomatic = outings.filter((l) => l.severity !== 'none').length;
   const miss = (shift: number) => {
     let cost = 0;

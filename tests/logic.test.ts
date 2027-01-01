@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { estimateGrade, findCareFlags } from '../src/lib/ctcae.ts';
 import type { SymptomLog } from '../src/lib/ctcae.ts';
 import { bestWindow, coldItems, coldLine, cycleDayOn, learnShift, levelFor, phaseFor, planningHours } from '../src/lib/risk.ts';
+import { coverRecord, coverWorks, describeRecord, recordForNow } from '../src/lib/protection.ts';
 import { demoData } from '../src/lib/demo.ts';
 import { upgradeOldLog } from '../src/lib/storage.ts';
 import { degrees, span } from '../src/lib/format.ts';
@@ -11,7 +12,7 @@ import { parseForecast, presentConditions } from '../src/lib/weather.ts';
 const NOW = new Date(2027, 0, 5, 15, 0);
 const log = (o: Partial<SymptomLog> = {}): SymptomLog => ({
   id: 'x', timestamp: new Date(NOW.getTime() - 3_600_000).toISOString(), cycleNumber: 2, cycleDay: 3,
-  severity: 'mild', zones: ['hands'], durationHours: 1, impact: 'none', trigger: 'air', feltTemp: 5, grade: 1, ...o,
+  severity: 'mild', zones: ['hands'], durationHours: 1, impact: 'none', trigger: 'air', feltTemp: 5, wore: 'neither', grade: 1, ...o,
 });
 const day = (date: string, f: (h: number) => number) =>
   Array.from({ length: 24 }, (_, h) => ({ time: `${date}T${String(h).padStart(2, '0')}:00`, feels: f(h), temp: f(h) }));
@@ -63,6 +64,33 @@ test('cold drinks and indoor check-ins do not move the outdoor line', () => {
   assert.equal(l.outings, 0);
 });
 
+test('feeling fine while covered up never relaxes the line', () => {
+  const sore = [-9, -10, 4].map((t) => log({ feltTemp: t }));
+  const fine = (wore: SymptomLog['wore']) => [12, 13, 14, 15, 15].map((t) => log({ feltTemp: t, severity: 'none', wore }));
+  assert.ok(learnShift([...sore, ...fine('neither')]).shift < 0);
+  assert.equal(learnShift([...sore, ...fine('both')]).shift, 0);
+  assert.equal(learnShift([...sore, ...fine(null)]).shift, 0);
+});
+
+test('protection record compares trips by how far below the line they were', () => {
+  const none = learnShift([]);
+  const fine = (o: Partial<SymptomLog>) => log({ severity: 'none', wore: 'both', ...o });
+  const logs = [
+    fine({ cycleDay: 3, feltTemp: 4 }), fine({ cycleDay: 3, feltTemp: 5 }), fine({ cycleDay: 12, feltTemp: -7 }),
+    fine({ cycleDay: 12, feltTemp: 4 }), // only 1 below the day 12 line
+    fine({ cycleDay: 12, feltTemp: 9 }), // above the line
+    log({ cycleDay: 3, feltTemp: 4 }), log({ cycleDay: 3, feltTemp: 4, wore: null }),
+  ];
+  const now = recordForNow(logs, none, 16, 4);
+  assert.deepEqual(now, { both: { fine: 3, total: 3 }, less: { fine: 0, total: 1 } });
+  assert.equal(coverWorks(now), true);
+  assert.equal(describeRecord({ both: { fine: 0, total: 0 }, less: { fine: 1, total: 3 } }), 'you were fine on 1 of 3 without both a scarf and gloves');
+  assert.equal(describeRecord(now), 'you were fine on 3 of 3 in a scarf and gloves, and 0 of 1 without both');
+  assert.equal(coverWorks(recordForNow(logs, none, 16, -10)), false, 'no claim for colder than they have tried');
+  assert.equal(coverWorks({ both: { fine: 2, total: 2 }, less: { fine: 0, total: 9 } }), false);
+  assert.equal(coverWorks({ both: { fine: 2, total: 4 }, less: { fine: 0, total: 0 } }), false);
+});
+
 test('best window finds the warmest stretch still ahead', () => {
   const hours = [...day('2027-01-05', (h) => 10 - Math.abs(h - 14) * 2), ...day('2027-01-06', () => 0)];
   const w = bestWindow(hours, '2027-01-05T09:20', 16)!;
@@ -95,7 +123,8 @@ test('demo patient has a learned, raised line', () => {
   const { logs, settings } = demoData(NOW);
   const l = learnShift(logs);
   assert.equal(l.ready, true);
-  assert.ok(l.shift > 0);
+  assert.equal(l.shift, 4);
+  assert.deepEqual(coverRecord(logs, l, 9), { both: { fine: 4, total: 5 }, less: { fine: 0, total: 4 } });
   assert.equal(cycleDayOn(settings.infusionDate, NOW), 9);
   assert.ok(logs.every((x) => Date.parse(x.timestamp) <= NOW.getTime()));
 });
