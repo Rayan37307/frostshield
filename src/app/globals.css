@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { @apply bg-mist font-sans text-[17px] leading-relaxed text-ink antialiased; }
+  h1, h2, h3 { @apply font-display; text-wrap: balance; }
+  :focus-visible { outline: 3px solid #1f7fb5; outline-offset: 3px; border-radius: 10px; }
+  .on-night :focus-visible { outline-color: #ffc08a; }
+  button, a, summary, input, select { touch-action: manipulation; }
+}
+
+@layer components {
+  .card { @apply rounded-[28px] bg-white p-5 sm:p-7; }
+  .title { @apply text-[22px] font-semibold leading-tight; }
+  .btn { @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-5 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-ink { @apply btn bg-ink text-white hover:bg-frost-deep; }
+  .btn-soft { @apply btn bg-mist text-ink hover:bg-frost-pale; }
+  .field { @apply block min-h-[48px] w-full rounded-2xl border border-[#8CA1AB] bg-white px-4 text-ink; }
+  .choice { @apply min-h-[48px] rounded-2xl border border-[#8CA1AB] bg-white px-4 py-2 text-left font-medium transition-colors hover:bg-mist; }
+  .choice[aria-pressed='true'] { @apply border-ink bg-ink text-white; }
+}
+
+/* The sky: cold above, one warm lamp low on the horizon. */
+.sky {
+  background:
+    radial-gradient(70% 55% at 82% 112%, rgba(255, 176, 112, var(--glow, 0.3)), transparent 70%),
+    linear-gradient(180deg, #0c2431 0%, #123a4e 70%, #1c5068 100%);
+  transition: background 600ms;
+}
+
+dialog { @apply m-auto w-[min(640px,100vw)] max-w-none rounded-[28px] bg-white p-0 text-ink; max-height: min(92dvh, 860px); }
+dialog::backdrop { background: rgba(12, 36, 49, 0.62); }
+@media (max-width: 639px) {
+  dialog { margin: auto 0 0; width: 100vw; border-radius: 28px 28px 0 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: rise 220ms cubic-bezier(0.2, 0.8, 0.3, 1); }
+  @keyframes rise { from { transform: translateY(24px); opacity: 0; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
